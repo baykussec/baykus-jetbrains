@@ -1,0 +1,9 @@
+<idea-plugin>
+    <id>io.baykus.jetbrains</id>
+    <name>Baykus</name>
+    <vendor url="https://baykus.io">Baykus</vendor>
+    <description><![CDATA[Your project's Baykus findings, next to the code. Needs a Baykus account and a plugin token.
+    Nothing is scanned on your machine and no source code is sent.]]></description>
+    <depends>com.intellij.modules.platform</depends>
+    <depends>Git4Idea</depends>
+</idea-plugin>
