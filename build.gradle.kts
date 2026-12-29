@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 plugins {
@@ -24,7 +25,11 @@ dependencies {
 
 kotlin {
     jvmToolchain(21)
-    compilerOptions { apiVersion.set(KotlinVersion.KOTLIN_2_0) }
+    compilerOptions {
+        apiVersion.set(KotlinVersion.KOTLIN_2_0)
+        // No bridges into the platform's own default methods.
+        jvmDefault.set(JvmDefaultMode.NO_COMPATIBILITY)
+    }
 }
 
 intellijPlatform {

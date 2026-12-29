@@ -6,4 +6,12 @@
     Nothing is scanned on your machine and no source code is sent.]]></description>
     <depends>com.intellij.modules.platform</depends>
     <depends>Git4Idea</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <applicationConfigurable parentId="tools" id="io.baykus.jetbrains.settings" displayName="Baykus"
+                                 instance="io.baykus.jetbrains.SettingsConfigurable"/>
+        <toolWindow id="Baykus" anchor="right" icon="AllIcons.General.InspectionsEye"
+                    factoryClass="io.baykus.jetbrains.BaykusToolWindow"/>
+        <postStartupActivity implementation="io.baykus.jetbrains.Startup"/>
+    </extensions>
 </idea-plugin>
