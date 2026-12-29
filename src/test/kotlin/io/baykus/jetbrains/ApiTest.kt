@@ -68,6 +68,19 @@ class ApiTest {
     }
 
     @Test
+    fun anAnswerThatStopsHalfWayTimesOut() {
+        val s = FakeServer {
+            it.sendResponseHeaders(200, 100)
+            it.responseBody.write("{".toByteArray())
+            it.responseBody.flush()
+            Thread.sleep(3000)
+            200 to ""
+        }.also { servers += it }
+        val error = assertThrows(ApiError::class.java) { Api(s.base, "t", seconds = 1).session() }
+        assertEquals("Could not reach the Baykus server", error.message)
+    }
+
+    @Test
     fun anOlderServerWithoutDependenciesStillAnswers() {
         val s = server(200, """{"findings":[{"id":"f1","ruleId":null,"startLine":null}],"truncated":false}""")
         val found = Api(s.base, "t").findings("r1")

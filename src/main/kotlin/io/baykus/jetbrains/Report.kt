@@ -1,6 +1,8 @@
 // What the tool window and the editors show, worked out without the IDE.
 package io.baykus.jetbrains
 
+import java.util.concurrent.CancellationException
+
 /** The files and git state of one repository. */
 interface RepoFiles {
     val name: String
@@ -37,6 +39,13 @@ fun load(api: Api, repo: RepoFiles): Node {
         }
     } catch (e: ApiError) {
         Node(repo.name, children = listOf(Node(e.message ?: "")))
+    } catch (e: InterruptedException) {
+        throw e
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // For example a field the server left empty. One repository must not stop the others.
+        Node(repo.name, children = listOf(Node("Could not read this project's findings")))
     }
 }
 

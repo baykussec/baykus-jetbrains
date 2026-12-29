@@ -27,12 +27,18 @@ class SettingsConfigurable : Configurable {
             signIn.isEnabled = false
             signOut.isEnabled = false
             ApplicationManager.getApplication().executeOnPooledThread {
-                val text = try { work() } catch (e: ApiError) { e.message ?: "" }
-                ApplicationManager.getApplication().invokeLater({
-                    status.text = text
-                    signIn.isEnabled = true
-                    signOut.isEnabled = true
-                }, modality)
+                var text = "That did not work; see the IDE log"
+                try {
+                    text = work()
+                } catch (e: ApiError) {
+                    text = e.message ?: text
+                } finally {
+                    ApplicationManager.getApplication().invokeLater({
+                        status.text = text
+                        signIn.isEnabled = true
+                        signOut.isEnabled = true
+                    }, modality)
+                }
             }
         }
 

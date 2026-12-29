@@ -13,7 +13,10 @@ import git4idea.commands.GitLineHandler
 import git4idea.repo.GitRepository
 import git4idea.repo.GitRepositoryChangeListener
 import git4idea.repo.GitRepositoryManager
+import com.intellij.util.concurrency.AppExecutorUtil
 import java.nio.file.Files
+import java.util.concurrent.CancellationException
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 fun interface ReportListener {
@@ -32,6 +35,9 @@ class ReportService(private val project: com.intellij.openapi.project.Project) :
     /** Changed on the UI thread only. */
     var reports: List<RepoReport> = emptyList()
         private set
+    /** What the tool window says when there is nothing to list. */
+    var emptyText: String = "Loading"
+        private set
     private val latest = AtomicInteger() // only the newest refresh may publish
 
     init {
@@ -41,32 +47,56 @@ class ReportService(private val project: com.intellij.openapi.project.Project) :
             .subscribe(GitRepository.GIT_REPO_CHANGE, GitRepositoryChangeListener { refresh() })
     }
 
+    /**
+     * Git reports many changes in a row, and reports a new repository just before listing it:
+     * wait a moment and read once.
+     */
     fun refresh() {
         val run = latest.incrementAndGet()
-        ApplicationManager.getApplication().executeOnPooledThread {
-            if (run != latest.get()) return@executeOnPooledThread
-            val settings = Settings.get()
-            val api = connection(settings.serverUrl, settings.token(), project.isTrusted())
-            val result = if (api == null) emptyList() else GitRepositoryManager.getInstance(project).repositories.map {
-                RepoReport(it.root, load(api, GitFiles(project, it)))
-            }
-            ApplicationManager.getApplication().invokeLater({
-                if (run == latest.get()) {
-                    reports = result
-                    project.messageBus.syncPublisher(ReportListener.TOPIC).changed()
-                }
-            }, project.disposed)
-        }
+        AppExecutorUtil.getAppScheduledExecutorService().schedule({ read(run) }, 1, TimeUnit.SECONDS)
     }
 
-    override fun dispose() = Unit
+    private fun current(run: Int) = run == latest.get() && !project.isDisposed
+
+    private fun read(run: Int) {
+        if (!current(run)) return
+        val settings = Settings.get()
+        val url = settings.serverUrl // read once: the token must be the one of this address
+        val trusted = project.isTrusted()
+        val api = connection(url, settings.token(url), trusted)
+        val result = mutableListOf<RepoReport>()
+        var empty = "No git repository in this project"
+        if (api == null) {
+            empty = if (trusted) "Sign in under Settings → Tools → Baykus" else "Trust this project, then refresh"
+        } else {
+            for (repository in GitRepositoryManager.getInstance(project).repositories) {
+                if (!current(run)) return
+                result += RepoReport(repository.root, load(api, GitFiles(project, repository) { current(run) }))
+            }
+        }
+        ApplicationManager.getApplication().invokeLater({
+            if (run == latest.get()) {
+                reports = result
+                emptyText = empty
+                project.messageBus.syncPublisher(ReportListener.TOPIC).changed()
+            }
+        }, project.disposed)
+    }
+
+    override fun dispose() {
+        latest.incrementAndGet()
+    }
 
     companion object {
         fun get(project: com.intellij.openapi.project.Project): ReportService = project.service()
     }
 }
 
-private class GitFiles(private val project: com.intellij.openapi.project.Project, private val repository: GitRepository) : RepoFiles {
+private class GitFiles(
+    private val project: com.intellij.openapi.project.Project,
+    private val repository: GitRepository,
+    private val wanted: () -> Boolean,
+) : RepoFiles {
     private val root = repository.root.toNioPath()
 
     override val name: String get() = repository.root.name
@@ -81,6 +111,7 @@ private class GitFiles(private val project: com.intellij.openapi.project.Project
     }.getOrNull()
 
     override fun changedSince(commit: String, parts: List<String>): Boolean {
+        if (!wanted()) throw CancellationException()
         if (!commit.matches(Regex("[0-9a-fA-F]{4,64}"))) return true
         val handler = GitLineHandler(project, repository.root, GitCommand.DIFF)
         handler.addParameters(commit)

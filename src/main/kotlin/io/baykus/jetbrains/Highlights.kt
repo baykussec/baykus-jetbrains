@@ -47,9 +47,15 @@ class Highlights(private val project: Project) : Disposable {
         }, this)
     }
 
-    fun redraw() {
-        drawn.forEach { (editor, list) -> list.forEach { editor.markupModel.removeHighlighter(it) } }
+    private fun clear() {
+        drawn.forEach { (editor, list) ->
+            if (!editor.isDisposed) list.forEach { editor.markupModel.removeHighlighter(it) }
+        }
         drawn.clear()
+    }
+
+    fun redraw() {
+        clear()
         EditorFactory.getInstance().allEditors.forEach(::draw)
     }
 
@@ -88,5 +94,6 @@ class Highlights(private val project: Project) : Disposable {
         }
     }
 
-    override fun dispose() = Unit
+    // Also runs when the plugin is unloaded: nothing of it may stay in an open editor.
+    override fun dispose() = ApplicationManager.getApplication().invokeLater { clear() }
 }

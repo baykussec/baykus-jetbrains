@@ -41,7 +41,6 @@ class BaykusToolWindow : ToolWindowFactory, DumbAware {
         val tree = Tree(model)
         tree.isRootVisible = false
         tree.showsRootHandles = true
-        tree.emptyText.text = "Sign in under Settings → Tools → Baykus"
         tree.cellRenderer = object : ColoredTreeCellRenderer() {
             override fun customizeCellRenderer(
                 tree: JTree, value: Any?, selected: Boolean, expanded: Boolean, leaf: Boolean, row: Int, hasFocus: Boolean,
@@ -67,6 +66,7 @@ class BaykusToolWindow : ToolWindowFactory, DumbAware {
         fun show() {
             root.removeAllChildren()
             ReportService.get(project).reports.forEach { root.add(item(it, it.node)) }
+            tree.emptyText.text = ReportService.get(project).emptyText
             model.reload()
             TreeUtil.expand(tree, 2)
         }

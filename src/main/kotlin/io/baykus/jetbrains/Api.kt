@@ -7,15 +7,16 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
+import java.util.concurrent.TimeUnit
 
 class ApiError(message: String, val status: Int) : Exception(message)
 
 /** The read-only plugin endpoints. `base` comes from [apiBase]. */
-class Api(private val base: String, private val token: String) {
+class Api(private val base: String, private val token: String, private val seconds: Long = 30) {
     // A redirect is never followed: the token must not travel to another address.
     private val client = HttpClient.newBuilder()
         .followRedirects(HttpClient.Redirect.NEVER)
-        .connectTimeout(Duration.ofSeconds(30))
+        .connectTimeout(Duration.ofSeconds(seconds))
         .build()
 
     fun session(): Session = get("/plugin/v1/session", Session::class.java)
@@ -33,9 +34,10 @@ class Api(private val base: String, private val token: String) {
             val request = HttpRequest.newBuilder(URI(base + path))
                 .header("Authorization", "Bearer $token")
                 .header("Accept", "application/json")
-                .timeout(Duration.ofSeconds(30))
                 .build()
-            client.send(request, HttpResponse.BodyHandlers.ofString())
+            // The time limit covers the whole answer, not only its first bytes.
+            val answer = client.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+            try { answer.get(seconds, TimeUnit.SECONDS) } finally { answer.cancel(true) }
         } catch (e: InterruptedException) {
             throw e
         } catch (e: Exception) {

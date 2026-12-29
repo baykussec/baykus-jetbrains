@@ -40,17 +40,17 @@ class Settings : PersistentStateComponent<Settings.Data> {
     val serverUrl get() = data.serverUrl
     val email get() = data.email
 
-    /** Both read the password safe: call off the UI thread. */
-    fun token(): String? = PasswordSafe.instance.getPassword(KEY)
+    /** A token belongs to the server it was made on. These touch the password safe: call off the UI thread. */
+    fun token(serverUrl: String): String? = apiBase(serverUrl)?.let { PasswordSafe.instance.getPassword(key(it)) }
 
     fun signIn(serverUrl: String, email: String, token: String) {
-        PasswordSafe.instance.setPassword(KEY, token)
+        PasswordSafe.instance.setPassword(key(requireNotNull(apiBase(serverUrl))), token)
         data = Data().also { it.serverUrl = serverUrl; it.email = email }
         announce()
     }
 
     fun signOut() {
-        PasswordSafe.instance.setPassword(KEY, null)
+        apiBase(data.serverUrl)?.let { PasswordSafe.instance.setPassword(key(it), null) }
         data = Data().also { it.serverUrl = data.serverUrl }
         announce()
     }
@@ -58,7 +58,7 @@ class Settings : PersistentStateComponent<Settings.Data> {
     private fun announce() = ApplicationManager.getApplication().messageBus.syncPublisher(SettingsListener.TOPIC).changed()
 
     companion object {
-        private val KEY = CredentialAttributes(generateServiceName("Baykus", "token"))
+        private fun key(base: String) = CredentialAttributes(generateServiceName("Baykus", base))
 
         fun get(): Settings = service()
     }

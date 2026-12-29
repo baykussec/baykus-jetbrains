@@ -70,6 +70,12 @@ class ReportTest {
     }
 
     @Test
+    fun anAnswerWithEmptiedFieldsFailsThatRepositoryOnly() {
+        val node = load(api("""{"name":"Shop","scans":null}"""), Files(emptyMap()))
+        assertEquals("Could not read this project's findings", node.children.single().text)
+    }
+
+    @Test
     fun nothingIsSentForAnUntrustedProjectOrWithoutSignIn() {
         assertNull(connection("https://b.test", "t", trusted = false))
         assertNull(connection("https://b.test", null, trusted = true))
