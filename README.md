@@ -1,5 +1,8 @@
 # Baykus for JetBrains IDEs
 
+[![JetBrains Marketplace](https://img.shields.io/jetbrains/plugin/v/38049.svg?label=JetBrains%20Marketplace)](https://plugins.jetbrains.com/plugin/38049-baykus)
+[![Downloads](https://img.shields.io/jetbrains/plugin/d/38049.svg)](https://plugins.jetbrains.com/plugin/38049-baykus)
+
 See your project's Baykus findings next to the code, in IntelliJ IDEA, GoLand, PyCharm, WebStorm and other
 JetBrains IDEs (2024.2 or newer).
 
@@ -14,8 +17,10 @@ The plugin scans nothing on your machine and never sends your source code. It se
 
 ## Get started
 1. In Baykus, open **Settings**, then **General**, find **Plugin tokens** and create a token.
-2. Download the `.zip` from [releases](https://github.com/baykussec/baykus-jetbrains/releases). In the IDE open
-   **Settings → Plugins**, click the gear icon and choose **Install Plugin from Disk…**.
+2. In the IDE open **Settings → Plugins → Marketplace**, search for **Baykus** and click **Install**
+   ([Marketplace page](https://plugins.jetbrains.com/plugin/38049-baykus)). Or download the `.zip` from
+   [releases](https://github.com/baykussec/baykus-jetbrains/releases), click the gear icon and choose
+   **Install Plugin from Disk…**.
 3. Open **Settings → Tools → Baykus**, enter your server address and the token, and click **Sign In**.
 
 Open the **Baykus** tool window on the right. Use its **Refresh** button after a new scan, and **Sign Out** in the
